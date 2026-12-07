@@ -118,7 +118,9 @@ ALIASES = {
     "scap push up": "Push-up Plus", "scapular push up": "Push-up Plus",
     "bent over row": "Barbell Row", "dip": "Body-weight Dip", "tricep dip": "Body-weight Dip",
     "lat pull down": "Lat Pull-down", "lat pulldown": "Lat Pull-down",
-    "landmine press": "Single-arm Dumbbell Shoulder Press",  # no landmine moves in Garmin's catalog
+    "landmine press": "Single-arm Dumbbell Shoulder Press",
+    "overhead press": "Barbell Overhead Press", "standing overhead press": "Barbell Overhead Press",
+    "barbell overhead press": "Barbell Overhead Press", "military press": "Military Press",  # no landmine moves in Garmin's catalog
     "tricep push down": "Triceps Press-down", "tricep pushdown": "Triceps Press-down",
     "push down": "Triceps Press-down", "pushdown": "Triceps Press-down", "tricep press down": "Triceps Press-down",
     "cable row": "Seated Cable Row", "seated row": "Seated Cable Row",
@@ -434,9 +436,18 @@ def seconds_text(v, unit):
     return fmt_clock(x)
 
 
+INTENSITY_RE = re.compile(
+    r"(?:(?:about|approx\.?|around)\s*|~\s*)?\d+(?:\.\d+)?\s*%\s*(?:of\s*)?(?:(?:your\s*)?(?:1\s*rm|max))?"
+    r"|\d+(?:\s*[-–]\s*\d+)?\s*rir|rir\s*\d+(?:\s*[-–]\s*\d+)?|rpe\s*\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?"
+    r"|\d*\s*1\s*rm|(?:body\s*weight|bw)\s*\+?"
+    r"|(?:light|moderate|heavy|easy|hard)(?:\s*[-–/]\s*(?:light|moderate|heavy|hard))?(?!\s*(?:jog|run|cardio|carry))",
+    re.I)
+
+
 def parse_strength_item(text, default_rest, fallback="Total Body"):
     """'Flat DB bench press: 4 x 8 @ 22.5kg rest 90s' -> exercise step dict."""
     core, note = split_note(text)
+    core = INTENSITY_RE.sub(" ", core)
     item = {}
     m = REST_RE.search(core)
     if m:
@@ -512,7 +523,8 @@ def parse_strength_lines(lines, draft, warnings):
                     steps.append(s)
                 continue
             if body and not re.fullmatch(r"[\d\sxrounds]*", body, re.I):
-                items = [parse_strength_item(p, "lap") for p in re.split(r"\s*(?:/|\+|&|;|,)\s*", body) if p.strip()]
+                sep = r"\s*(?:/|\+|&|;)\s*" if re.search(r"[/+&;]", body) else r"\s*,\s*"
+                items = [parse_strength_item(p, "lap") for p in re.split(sep, body) if p.strip()]
             else:
                 items = []
                 while i < len(lines) and lines[i].text and (lines[i].indent > ln.indent
@@ -615,6 +627,8 @@ def finish(draft, cfg, plan):
 def parse_text(text, cfg=None, today=None, filename=""):
     cfg = cfg or {}
     today = today or date.today()
+    text = re.sub("[\u200b-\u200f\u2060\ufeff\u00ad]", "", text)  # zero-width chars from WhatsApp/Notes pastes
+    text = re.sub(r"(?m)^(\s*(?:[-\u2022>]\s*)?)([*_~])(?=\S)(.+?)(?<=\S)\2\s*$", r"\1\3", text)  # WhatsApp *bold* / _italic_ lines
     plan = Plan()
     week_start = None
     fname_date, _ = find_date(Path(filename).stem, today) if filename else (None, "")

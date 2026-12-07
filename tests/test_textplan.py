@@ -156,3 +156,25 @@ def test_names(text, expected):
 def test_aliases_exist_in_garmin_catalog():
     from garminconnect.exercises import resolve
     assert [v for v in ALIASES.values() if not resolve(v)] == []
+
+
+TRAINER_INTENSITY = """*Mon 7 Dec: Upper body*
+
+\u2022 \u2060Warm-up: 5 min easy cardio, band pull-aparts, scap push-ups
+\u2022 Barbell bench press: 4 \u00d7 5 @ about 80% of 1RM (1\u20132 RIR)
+\u2022 Standing overhead press: 3 \u00d7 6 @ about 72% of 1RM (2 RIR)
+\u2022 Superset: cable lateral raise 3 \u00d7 12, light / EZ-bar curl 3 \u00d7 10, moderate
+"""
+
+
+def test_intensity_cues_and_invisible_chars():
+    plan = parse_text(TRAINER_INTENSITY, CFG, TODAY)
+    (w,) = plan.specs
+    assert w["date"] == "2026-12-07"
+    names = []
+    for s in w["steps"]:
+        names += [c.get("exercise") for c in s["steps"]] if "repeat" in s else [s["exercise"]]
+    assert names == ["Cardio", "Banded Pull Apart", "Push-up Plus", "Barbell Bench Press",
+                     "Barbell Overhead Press", "Lateral Raise", "Barbell Biceps Curl", None]
+    assert (w["steps"][4]["sets"], w["steps"][4]["reps"]) == (3, 6)
+    assert not plan.warnings
