@@ -9,7 +9,7 @@ description = "Free tool to pull your Garmin data and put workouts on your watch
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-dependencies = ["garminconnect>=0.3.20"]
+dependencies = ["garminconnect>=0.3.22"]
 
 [project.optional-dependencies]
 dev = ["pytest"]

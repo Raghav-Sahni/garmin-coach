@@ -118,9 +118,10 @@ ALIASES = {
     "scap push up": "Push-up Plus", "scapular push up": "Push-up Plus",
     "bent over row": "Barbell Row", "dip": "Body-weight Dip", "tricep dip": "Body-weight Dip",
     "lat pull down": "Lat Pull-down", "lat pulldown": "Lat Pull-down",
-    "landmine press": "Single-arm Dumbbell Shoulder Press",
+    "landmine press": "Standing Landmine Press", "kneeling landmine press": "Kneeling Landmine Press",
+    "half kneeling landmine press": "Kneeling Landmine Press",
     "overhead press": "Barbell Overhead Press", "standing overhead press": "Barbell Overhead Press",
-    "barbell overhead press": "Barbell Overhead Press", "military press": "Military Press",  # no landmine moves in Garmin's catalog
+    "barbell overhead press": "Barbell Overhead Press", "military press": "Military Press",
     "tricep push down": "Triceps Press-down", "tricep pushdown": "Triceps Press-down",
     "push down": "Triceps Press-down", "pushdown": "Triceps Press-down", "tricep press down": "Triceps Press-down",
     "cable row": "Seated Cable Row", "seated row": "Seated Cable Row",
