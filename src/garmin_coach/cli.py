@@ -132,6 +132,23 @@ def cmd_inbox(p, a):
         time.sleep(a.watch * 60)
 
 
+def cmd_dashboard(p, a):
+    from . import dashboard
+    if not a.offline:
+        api = p.client()
+        p.client = lambda interactive=True: api  # reuse the open session
+        data.sync(p, days=7 * (a.weeks + 1), daily_days=7 * (a.weeks + 1), only_new=True)
+        dashboard.fetch_extras(p, api, a.weeks)
+    try:
+        out = dashboard.generate(p, a.output, a.weeks)
+    except ValueError as e:
+        sys.exit(str(e))
+    print(f"Saved {out}")
+    if a.open:
+        import webbrowser
+        webbrowser.open(out.resolve().as_uri())
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="garmin-coach", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -160,6 +177,12 @@ def main(argv=None):
     s.add_argument("file"); s.set_defaults(fn=lambda p, a: data.import_csv(p, a.file))
     s = sub.add_parser("report", help="write a training summary")
     s.add_argument("--weeks", type=int, default=8); s.set_defaults(fn=lambda p, a: data.report(p, a.weeks))
+    s = sub.add_parser("dashboard", help="make a shareable HTML page for your trainer")
+    s.add_argument("-o", "--output", help="where to save it (default: your Downloads folder)")
+    s.add_argument("--weeks", type=int, default=12)
+    s.add_argument("--offline", action="store_true", help="use the data already downloaded")
+    s.add_argument("--open", action="store_true", help="open it in your browser")
+    s.set_defaults(fn=cmd_dashboard)
     sub.add_parser("thresholds", help="read threshold pace/HR from Garmin").set_defaults(
         fn=lambda p, a: data.thresholds(p))
 

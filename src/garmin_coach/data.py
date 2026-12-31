@@ -77,7 +77,8 @@ def daily_metrics(api, d):
     return out
 
 
-def sync(profile, days=90, daily_days=30):
+def sync(profile, days=90, daily_days=30, only_new=False):
+    """only_new: skip days already stored, except the last 3 (they may have been incomplete)."""
     api = profile.client()
     end = date.today()
     start = end - timedelta(days=days - 1)
@@ -90,6 +91,8 @@ def sync(profile, days=90, daily_days=30):
     print(f"Fetching daily metrics for the last {n} days (HRV, sleep, resting HR, VO2max) ...")
     for i in range(n):
         d = end - timedelta(days=i)
+        if only_new and i > 3 and d.isoformat() in daily:
+            continue
         daily[d.isoformat()] = daily_metrics(api, d)
         print(f"  {d}", end="\r")
     profile.save("daily.json", sorted(daily.values(), key=lambda x: x["date"]))

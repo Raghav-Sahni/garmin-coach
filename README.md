@@ -111,6 +111,11 @@ The **My training** tab downloads your last 90 days from Garmin and shows:
 
 Click **Copy report** to send it to your coach, or paste it into an AI assistant and ask for advice.
 
+### Share a dashboard with your trainer
+Click **Make shareable dashboard**. (Or type `generate shareable html` in the big box on the first tab.) The app downloads your latest data and saves one web page in your Downloads folder, with charts, what's going well, what to work on, your interval paces and your upcoming workouts.
+
+Send that file to your trainer on WhatsApp or email. It opens in any browser, on a phone or computer. The first time takes a few minutes; after that it's quicker. The page includes health data such as sleep and heart rate, so only share it with people you trust.
+
 ---
 
 ## Questions
@@ -144,6 +149,7 @@ garmin-coach push week.txt         # send to Garmin
 garmin-coach remove week.txt       # undo
 garmin-coach inbox FOLDER --watch 15
 garmin-coach sync && garmin-coach report
+garmin-coach dashboard --open      # shareable HTML page (--offline to skip the download)
 garmin-coach-app                   # open the desktop app
 ```
 

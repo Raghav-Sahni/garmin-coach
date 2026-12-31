@@ -16,7 +16,7 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
-from . import __version__, data
+from . import __version__, dashboard, data
 from .profile import Profile
 from .textplan import describe, parse_text
 from .workouts import load_ledger, push_specs, remove_specs, spec_hash
@@ -239,12 +239,25 @@ class App(tk.Tk):
 
     def preview(self):
         txt = self.text.get("1.0", "end")
+        self.wants_dashboard = dashboard.is_request(txt)
+        self.send_btn.config(text="Make dashboard" if self.wants_dashboard else "Send to my watch")
+        if self.wants_dashboard:
+            self.plan = None
+            self.show_preview("Press 'Make dashboard' to create a shareable page with your latest training.")
+            self.summary.config(text="")
+            return
         try:
             self.plan = parse_text(txt, self.profile.config())
             out = describe(self.plan).strip() or "Nothing recognised yet. Each day should start with a line like 'Mon - Legs'."
         except Exception as e:  # noqa: BLE001
             self.plan = None
             out = f"Couldn't read this: {e}"
+        self.show_preview(out)
+        n = len(self.plan.specs) if self.plan else 0
+        warn = sum("check it" in w for w in self.plan.warnings) if self.plan else 0
+        self.summary.config(text=f"{n} workout(s) ready" + (f"  •  {warn} name(s) to check" if warn else ""))
+
+    def show_preview(self, out):
         box = self.preview_box
         box.config(state="normal")
         box.delete("1.0", "end")
@@ -252,11 +265,11 @@ class App(tk.Tk):
             tag = "warn" if "⚠" in line else ("head" if line and not line.startswith(" ") else None)
             box.insert("end", line + "\n", tag)
         box.config(state="disabled")
-        n = len(self.plan.specs) if self.plan else 0
-        warn = sum("check it" in w for w in self.plan.warnings) if self.plan else 0
-        self.summary.config(text=f"{n} workout(s) ready" + (f"  •  {warn} name(s) to check" if warn else ""))
 
     def send(self):
+        if dashboard.is_request(self.text.get("1.0", "end")):
+            self.make_dashboard()
+            return
         if not self.plan or not self.plan.specs:
             messagebox.showinfo(APP_NAME, "There's nothing to send yet. Paste a plan first.")
             return
@@ -402,6 +415,8 @@ class App(tk.Tk):
         self.weeks = tk.IntVar(value=8)
         ttk.Spinbox(bar, from_=2, to=52, width=4, textvariable=self.weeks, command=self.show_report).pack(side="left")
         ttk.Button(bar, text="Copy report", command=self.copy_report).pack(side="left", padx=8)
+        self.dash_btn = ttk.Button(bar, text="Make shareable dashboard", command=self.make_dashboard)
+        self.dash_btn.pack(side="left")
         ttk.Label(f, text="Copy the report and send it to your coach, or paste it into an AI assistant for advice.",
                   style="Status.TLabel").pack(anchor="w", pady=4)
         self.report_box = tk.Text(f, font=(MONO_FONT, 10), wrap="none", state="disabled", background="#f6f7f9",
@@ -446,6 +461,31 @@ class App(tk.Tk):
                 data.sync(self.profile, days=90, daily_days=21)
         self.run_bg("Downloading the last 90 days from Garmin (about a minute)", work,
                     lambda _: (self.show_report(), self.refresh_account(), self.set_status("Updated.")))
+
+    def make_dashboard(self):
+        if not self.logged_in():
+            messagebox.showinfo(APP_NAME, "First connect your Garmin account (button at the top right).")
+            return
+
+        def work():
+            import contextlib
+            import io
+            api = self.get_api()
+            self.profile.client = lambda interactive=True: api  # reuse the open session
+            with contextlib.redirect_stdout(io.StringIO()):
+                data.sync(self.profile, days=91, daily_days=91, only_new=True)
+                dashboard.fetch_extras(self.profile, api)
+            return dashboard.generate(self.profile)
+
+        def done(path):
+            self.show_report()
+            self.refresh_account()
+            self.set_status(f"Dashboard saved: {path}")
+            webbrowser.open(path.as_uri())
+            messagebox.showinfo(APP_NAME, f"Your dashboard is open in your browser.\n\nTo share it, send this file "
+                                          f"to your trainer:\n{path}\n\nIt includes health data such as sleep and "
+                                          "heart rate.")
+        self.run_bg("Making your dashboard (the first time takes a few minutes)", work, done)
 
     # ------------------------------------------------------------ help
     def show_help(self):
